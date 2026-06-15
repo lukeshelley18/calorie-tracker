@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model FoodEntry {
+  id              String   @id @default(cuid())
+  foodName        String
+  quantity        Float
+  unit            String
+  calories        Float
+  protein         Float
+  carbs           Float
+  fat             Float
+  fiber           Float?
+  sugar           Float?
+  confidenceScore Float    @default(1.0)
+  mealType        String?
+  fdcId           String?
+  rawInput        String?
+  logDate         DateTime @default(now())
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model WeightEntry {
+  id        String   @id @default(cuid())
+  weight    Float
+  unit      String   @default("lbs")
+  notes     String?
+  createdAt DateTime @default(now())
+}
+
+model DailyGoals {
+  id           String   @id @default(cuid())
+  caloriesGoal Float    @default(2000)
+  proteinGoal  Float    @default(150)
+  carbsGoal    Float    @default(250)
+  fatGoal      Float    @default(70)
+  fiberGoal    Float    @default(25)
+  updatedAt    DateTime @updatedAt
+  createdAt    DateTime @default(now())
+}
+
+model CachedFood {
+  id            String   @id @default(cuid())
+  searchKey     String   @unique
+  fdcId         String?
+  foodName      String
+  nutritionData String
+  usageCount    Int      @default(1)
+  lastUsed      DateTime @default(now())
+  createdAt     DateTime @default(now())
+}
+
+model FrequentFood {
+  id       String   @id @default(cuid())
+  foodName String   @unique
+  count    Int      @default(1)
+  lastUsed DateTime @default(now())
+}
