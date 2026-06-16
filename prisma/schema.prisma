@@ -7,8 +7,21 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id            String        @id @default(cuid())
+  username      String        @unique
+  password      String
+  name          String?
+  createdAt     DateTime      @default(now())
+  foodEntries   FoodEntry[]
+  weightEntries WeightEntry[]
+  goals         DailyGoals[]
+}
+
 model FoodEntry {
   id              String   @id @default(cuid())
+  userId          String?
+  user            User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   foodName        String
   quantity        Float
   unit            String
@@ -29,6 +42,8 @@ model FoodEntry {
 
 model WeightEntry {
   id        String   @id @default(cuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   weight    Float
   unit      String   @default("lbs")
   notes     String?
@@ -37,6 +52,8 @@ model WeightEntry {
 
 model DailyGoals {
   id           String   @id @default(cuid())
+  userId       String?
+  user         User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
   caloriesGoal Float    @default(2000)
   proteinGoal  Float    @default(150)
   carbsGoal    Float    @default(250)

@@ -1,11 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { trackFoodUsage } from "@/lib/nutrition/service";
 import { z } from "zod";
 import { getTodayRange, toDateString } from "@/lib/utils";
 import type { FoodEntry, WeightEntry, DailyGoals, DashboardStats } from "@/types";
+
+// Helper — get current user's ID (null if not logged in)
+async function getUserId(): Promise<string | null> {
+  const session = await getServerSession(authOptions);
+  return session?.user?.id ?? null;
+}
 
 // ─── Food Entry Actions ────────────────────────────────────────────────────────
 
@@ -30,6 +38,7 @@ export async function createFoodEntry(
   data: z.infer<typeof CreateFoodEntrySchema>
 ): Promise<{ success: boolean; entry?: FoodEntry; error?: string }> {
   try {
+    const userId = await getUserId();
     const validated = CreateFoodEntrySchema.parse(data);
     const logDate = validated.logDate ? new Date(validated.logDate) : new Date();
 
@@ -38,6 +47,7 @@ export async function createFoodEntry(
         ...validated,
         logDate,
         confidenceScore: validated.confidenceScore ?? 1.0,
+        userId,
       },
     });
 
@@ -56,7 +66,8 @@ export async function deleteFoodEntry(
   id: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await prisma.foodEntry.delete({ where: { id } });
+    const userId = await getUserId();
+    await prisma.foodEntry.delete({ where: { id, userId: userId ?? undefined } });
     revalidatePath("/");
     revalidatePath("/log");
     return { success: true };
@@ -70,8 +81,9 @@ export async function updateFoodEntry(
   data: Partial<z.infer<typeof CreateFoodEntrySchema>>
 ): Promise<{ success: boolean; error?: string }> {
   try {
+    const userId = await getUserId();
     await prisma.foodEntry.update({
-      where: { id },
+      where: { id, userId: userId ?? undefined },
       data: {
         ...data,
         logDate: data.logDate ? new Date(data.logDate) : undefined,
@@ -86,15 +98,17 @@ export async function updateFoodEntry(
 }
 
 export async function getTodayEntries(): Promise<FoodEntry[]> {
+  const userId = await getUserId();
   const { start, end } = getTodayRange();
   const entries = await prisma.foodEntry.findMany({
-    where: { logDate: { gte: start, lte: end } },
+    where: { logDate: { gte: start, lte: end }, userId: userId ?? undefined },
     orderBy: { createdAt: "asc" },
   });
   return entries as FoodEntry[];
 }
 
 export async function getEntriesByDate(date: string): Promise<FoodEntry[]> {
+  const userId = await getUserId();
   const d = new Date(date);
   const start = new Date(d);
   start.setHours(0, 0, 0, 0);
@@ -102,7 +116,7 @@ export async function getEntriesByDate(date: string): Promise<FoodEntry[]> {
   end.setHours(23, 59, 59, 999);
 
   const entries = await prisma.foodEntry.findMany({
-    where: { logDate: { gte: start, lte: end } },
+    where: { logDate: { gte: start, lte: end }, userId: userId ?? undefined },
     orderBy: { createdAt: "asc" },
   });
   return entries as FoodEntry[];
@@ -112,13 +126,14 @@ export async function getEntriesDateRange(
   startDate: string,
   endDate: string
 ): Promise<FoodEntry[]> {
+  const userId = await getUserId();
   const start = new Date(startDate);
   start.setHours(0, 0, 0, 0);
   const end = new Date(endDate);
   end.setHours(23, 59, 59, 999);
 
   const entries = await prisma.foodEntry.findMany({
-    where: { logDate: { gte: start, lte: end } },
+    where: { logDate: { gte: start, lte: end }, userId: userId ?? undefined },
     orderBy: { logDate: "asc" },
   });
   return entries as FoodEntry[];
@@ -132,8 +147,9 @@ export async function createWeightEntry(
   notes?: string
 ): Promise<{ success: boolean; entry?: WeightEntry; error?: string }> {
   try {
+    const userId = await getUserId();
     const entry = await prisma.weightEntry.create({
-      data: { weight, unit, notes },
+      data: { weight, unit, notes, userId },
     });
     revalidatePath("/");
     revalidatePath("/weight");
@@ -147,7 +163,8 @@ export async function deleteWeightEntry(
   id: string
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    await prisma.weightEntry.delete({ where: { id } });
+    const userId = await getUserId();
+    await prisma.weightEntry.delete({ where: { id, userId: userId ?? undefined } });
     revalidatePath("/");
     revalidatePath("/weight");
     return { success: true };
@@ -157,7 +174,9 @@ export async function deleteWeightEntry(
 }
 
 export async function getWeightEntries(limit = 30): Promise<WeightEntry[]> {
+  const userId = await getUserId();
   const entries = await prisma.weightEntry.findMany({
+    where: { userId: userId ?? undefined },
     orderBy: { createdAt: "desc" },
     take: limit,
   });
@@ -167,7 +186,9 @@ export async function getWeightEntries(limit = 30): Promise<WeightEntry[]> {
 // ─── Goals Actions ─────────────────────────────────────────────────────────────
 
 export async function getGoals(): Promise<DailyGoals | null> {
+  const userId = await getUserId();
   const goals = await prisma.dailyGoals.findFirst({
+    where: { userId: userId ?? undefined },
     orderBy: { createdAt: "desc" },
   });
   return goals as DailyGoals | null;
@@ -177,16 +198,17 @@ export async function upsertGoals(
   data: Partial<Omit<DailyGoals, "id" | "createdAt" | "updatedAt">>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const existing = await prisma.dailyGoals.findFirst();
+    const userId = await getUserId();
+    const existing = await prisma.dailyGoals.findFirst({
+      where: { userId: userId ?? undefined },
+    });
 
     if (existing) {
-      await prisma.dailyGoals.update({
-        where: { id: existing.id },
-        data,
-      });
+      await prisma.dailyGoals.update({ where: { id: existing.id }, data });
     } else {
       await prisma.dailyGoals.create({
         data: {
+          userId,
           caloriesGoal: data.caloriesGoal ?? 2000,
           proteinGoal: data.proteinGoal ?? 150,
           carbsGoal: data.carbsGoal ?? 250,
@@ -207,24 +229,32 @@ export async function upsertGoals(
 // ─── Dashboard Stats ────────────────────────────────────────────────────────────
 
 export async function getDashboardStats(): Promise<DashboardStats> {
+  const userId = await getUserId();
   const { start: todayStart, end: todayEnd } = getTodayRange();
+  const userFilter = { userId: userId ?? undefined };
 
   const [todayEntries, goals, recentEntries, weightEntries] = await Promise.all([
     prisma.foodEntry.findMany({
-      where: { logDate: { gte: todayStart, lte: todayEnd } },
+      where: { logDate: { gte: todayStart, lte: todayEnd }, ...userFilter },
     }),
-    prisma.dailyGoals.findFirst({ orderBy: { createdAt: "desc" } }),
+    prisma.dailyGoals.findFirst({
+      where: userFilter,
+      orderBy: { createdAt: "desc" },
+    }),
     prisma.foodEntry.findMany({
-      where: { logDate: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) } },
+      where: {
+        logDate: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) },
+        ...userFilter,
+      },
       orderBy: { logDate: "asc" },
     }),
     prisma.weightEntry.findMany({
+      where: userFilter,
       orderBy: { createdAt: "desc" },
       take: 1,
     }),
   ]);
 
-  // Today totals
   const todayTotals = todayEntries.reduce(
     (acc, e) => ({
       calories: acc.calories + e.calories,
@@ -237,16 +267,14 @@ export async function getDashboardStats(): Promise<DashboardStats> {
     { calories: 0, protein: 0, carbs: 0, fat: 0, fiber: 0, sugar: 0 }
   );
 
-  // 7-day average by day
-  const dayMap: Record<string, { cal: number; p: number; c: number; f: number; count: number }> = {};
+  const dayMap: Record<string, { cal: number; p: number; c: number; f: number }> = {};
   for (const entry of recentEntries) {
     const key = toDateString(entry.logDate);
-    if (!dayMap[key]) dayMap[key] = { cal: 0, p: 0, c: 0, f: 0, count: 0 };
+    if (!dayMap[key]) dayMap[key] = { cal: 0, p: 0, c: 0, f: 0 };
     dayMap[key].cal += entry.calories;
     dayMap[key].p += entry.protein;
     dayMap[key].c += entry.carbs;
     dayMap[key].f += entry.fat;
-    dayMap[key].count++;
   }
 
   const days = Object.values(dayMap);
@@ -260,26 +288,23 @@ export async function getDashboardStats(): Promise<DashboardStats> {
         }
       : { calories: 0, protein: 0, carbs: 0, fat: 0 };
 
-  // Streak: consecutive days with at least 1 entry
+  // Streak
   let streak = 0;
   const today = toDateString(new Date());
-  const allDays = new Set(
-    (
-      await prisma.foodEntry.findMany({
-        select: { logDate: true },
-        orderBy: { logDate: "desc" },
-        distinct: ["logDate"],
-      })
-    ).map((e) => toDateString(e.logDate))
-  );
+  const allDayEntries = await prisma.foodEntry.findMany({
+    where: userFilter,
+    select: { logDate: true },
+    distinct: ["logDate"],
+    orderBy: { logDate: "desc" },
+  });
+  const allDays = new Set(allDayEntries.map((e) => toDateString(e.logDate)));
 
   let checkDate = new Date();
-  while (true) {
+  for (let i = 0; i < 365; i++) {
     const key = toDateString(checkDate);
     if (!allDays.has(key) && key !== today) break;
     if (allDays.has(key)) streak++;
     checkDate.setDate(checkDate.getDate() - 1);
-    if (streak > 365) break;
   }
 
   const defaultGoals: DailyGoals = {
@@ -294,11 +319,7 @@ export async function getDashboardStats(): Promise<DashboardStats> {
   };
 
   return {
-    today: {
-      ...todayTotals,
-      date: today,
-      entryCount: todayEntries.length,
-    },
+    today: { ...todayTotals, date: today, entryCount: todayEntries.length },
     goals: (goals as DailyGoals) ?? defaultGoals,
     sevenDayAvg,
     currentWeight: (weightEntries[0] as WeightEntry) ?? null,
