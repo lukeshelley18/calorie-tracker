@@ -224,7 +224,7 @@ export function FoodInput() {
 
   return (
     <div className="space-y-4">
-      <Card className="border-2 border-green-200 dark:border-green-800 shadow-md">
+      <Card className="border-green-200/60 dark:border-green-900/40 shadow-md shadow-green-500/5 dark:shadow-green-500/5 ring-1 ring-green-500/10 dark:ring-green-500/10">
         <CardContent className="py-4">
           {/* Input Area */}
           <div className="relative">
@@ -236,7 +236,7 @@ export function FoodInput() {
               placeholder={placeholders[placeholderIdx]}
               rows={2}
               disabled={phase === "parsing" || phase === "saving"}
-              className="w-full resize-none bg-transparent text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500 text-base focus:outline-none"
+              className="w-full resize-none bg-transparent text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-600 text-base focus:outline-none"
             />
 
             {/* Autocomplete suggestions */}
@@ -262,11 +262,11 @@ export function FoodInput() {
             )}
           </div>
 
-          <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100 dark:border-gray-800">
+          <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-100 dark:border-zinc-800/60">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowPhoto(true)}
-                className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-2 py-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+                className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 hover:text-slate-700 dark:hover:text-zinc-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800/70 font-medium transition-all"
                 title="Take photo"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -277,7 +277,7 @@ export function FoodInput() {
               </button>
               <button
                 onClick={() => setShowBarcode(true)}
-                className="flex items-center gap-1.5 text-xs text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 px-2 py-1 rounded-md hover:bg-gray-100 dark:hover:bg-gray-800"
+                className="flex items-center gap-1.5 text-xs text-slate-500 dark:text-zinc-400 hover:text-slate-700 dark:hover:text-zinc-200 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-zinc-800/70 font-medium transition-all"
                 title="Scan barcode"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -285,7 +285,7 @@ export function FoodInput() {
                 </svg>
                 Barcode
               </button>
-              <span className="text-xs text-gray-400 dark:text-gray-600">
+              <span className="text-xs text-slate-300 dark:text-zinc-700 font-medium">
                 Enter to log
               </span>
             </div>

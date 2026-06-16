@@ -4,6 +4,8 @@ import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 
+const inputCls = "w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-zinc-700/60 bg-slate-50 dark:bg-zinc-800/60 text-slate-900 dark:text-zinc-100 placeholder-slate-400 dark:placeholder-zinc-500 text-sm focus:outline-none focus:ring-2 focus:ring-green-500/50 focus:border-green-500/50 transition-all";
+
 export function RegisterForm() {
   const [name, setName] = useState("");
   const [username, setUsername] = useState("");
@@ -32,7 +34,6 @@ export function RegisterForm() {
         return;
       }
 
-      // Auto sign in after registration
       await signIn("credentials", {
         username: username.trim().toLowerCase(),
         password,
@@ -49,8 +50,8 @@ export function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-400 uppercase tracking-wide">
           Display Name
         </label>
         <input
@@ -58,13 +59,13 @@ export function RegisterForm() {
           value={name}
           onChange={(e) => setName(e.target.value)}
           autoFocus
-          className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+          className={inputCls}
           placeholder="Luke"
         />
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-400 uppercase tracking-wide">
           Username
         </label>
         <input
@@ -73,14 +74,16 @@ export function RegisterForm() {
           onChange={(e) => setUsername(e.target.value)}
           required
           autoComplete="username"
-          className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+          className={inputCls}
           placeholder="luke123"
         />
-        <p className="text-xs text-gray-400 mt-1">Letters, numbers, underscores only</p>
+        <p className="text-[11px] text-slate-400 dark:text-zinc-600">
+          Letters, numbers, underscores only
+        </p>
       </div>
 
-      <div>
-        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+      <div className="space-y-1.5">
+        <label className="block text-xs font-semibold text-slate-600 dark:text-zinc-400 uppercase tracking-wide">
           Password
         </label>
         <input
@@ -89,23 +92,26 @@ export function RegisterForm() {
           onChange={(e) => setPassword(e.target.value)}
           required
           autoComplete="new-password"
-          className="w-full px-3 py-2 rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-green-500"
+          className={inputCls}
           placeholder="Min. 6 characters"
         />
       </div>
 
       {error && (
-        <p className="text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 px-3 py-2 rounded-lg">
+        <div className="flex items-center gap-2 text-sm text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border border-red-200/60 dark:border-red-800/40 px-3.5 py-2.5 rounded-xl">
+          <svg className="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+          </svg>
           {error}
-        </p>
+        </div>
       )}
 
       <button
         type="submit"
         disabled={loading}
-        className="w-full py-2.5 bg-green-500 hover:bg-green-600 disabled:opacity-60 text-white font-semibold rounded-lg transition-colors"
+        className="w-full py-2.5 bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 disabled:opacity-60 text-white font-semibold rounded-xl shadow-sm shadow-green-500/20 transition-all text-sm"
       >
-        {loading ? "Creating account..." : "Create account"}
+        {loading ? "Creating account…" : "Create account"}
       </button>
     </form>
   );

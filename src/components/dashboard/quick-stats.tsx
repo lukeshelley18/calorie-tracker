@@ -1,4 +1,4 @@
-import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { formatCalories, formatMacro, formatWeight } from "@/lib/utils";
 import type { DashboardStats } from "@/types";
 
@@ -13,11 +13,13 @@ export function QuickStats({ stats }: QuickStatsProps) {
     {
       label: "7-Day Avg Calories",
       value: sevenDayAvg.calories > 0 ? formatCalories(sevenDayAvg.calories) : "—",
+      valueColor: "text-green-600 dark:text-green-400",
       icon: "📈",
     },
     {
       label: "7-Day Avg Protein",
       value: sevenDayAvg.protein > 0 ? formatMacro(sevenDayAvg.protein) : "—",
+      valueColor: "text-blue-600 dark:text-blue-400",
       icon: "🥩",
     },
     {
@@ -25,35 +27,43 @@ export function QuickStats({ stats }: QuickStatsProps) {
       value: currentWeight
         ? formatWeight(currentWeight.weight, currentWeight.unit)
         : "Not logged",
+      valueColor: "text-slate-900 dark:text-zinc-100",
       icon: "⚖️",
     },
     {
       label: "Logging Streak",
       value: streak > 0 ? `${streak} day${streak !== 1 ? "s" : ""}` : "Start today!",
-      icon: "🔥",
+      valueColor: streak > 0 ? "text-amber-600 dark:text-amber-400" : "text-slate-400 dark:text-zinc-500",
+      icon: streak >= 7 ? "🔥" : streak > 0 ? "⚡" : "💫",
     },
   ];
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>Quick Stats</CardTitle>
-      </CardHeader>
-      <CardContent className="space-y-3">
-        {items.map((item) => (
-          <div
-            key={item.label}
-            className="flex items-center justify-between py-2 border-b border-gray-50 dark:border-gray-800 last:border-0"
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-base">{item.icon}</span>
-              <span className="text-sm text-gray-600 dark:text-gray-400">{item.label}</span>
+      <CardContent className="py-5">
+        <h3 className="font-semibold text-slate-900 dark:text-zinc-100 tracking-tight mb-4">
+          Quick Stats
+        </h3>
+        <div className="space-y-1">
+          {items.map((item, i) => (
+            <div
+              key={item.label}
+              className={`flex items-center justify-between py-2.5 ${
+                i < items.length - 1 ? "border-b border-slate-100 dark:border-zinc-800/60" : ""
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="text-base leading-none">{item.icon}</span>
+                <span className="text-sm text-slate-500 dark:text-zinc-400">
+                  {item.label}
+                </span>
+              </div>
+              <span className={`text-sm font-bold tabular-nums ${item.valueColor}`}>
+                {item.value}
+              </span>
             </div>
-            <span className="text-sm font-semibold text-gray-900 dark:text-white">
-              {item.value}
-            </span>
-          </div>
-        ))}
+          ))}
+        </div>
       </CardContent>
     </Card>
   );
