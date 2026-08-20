@@ -1,0 +1,55 @@
+# Example configuration for ticketmaster-monitor.
+# Copy this file to config.yaml and edit the values for your event:
+#   cp config.example.yaml config.yaml
+
+event:
+  # Full Ticketmaster event page URL. The event ID is extracted automatically
+  # from URLs of the form:
+  #   https://www.ticketmaster.com/some-artist-some-city/event/0E00123456789ABC
+  url: "https://www.ticketmaster.com/example-artist-example-city/event/0E00123456789ABC"
+
+  # Optional: set explicitly if the event ID can't be parsed from the URL above.
+  # event_id: "0E00123456789ABC"
+
+criteria:
+  # Only alert when a price range at or below this amount is offered.
+  max_price: 150.00
+
+  # Desired ticket quantity range. NOTE: the public Ticketmaster Discovery
+  # API does not expose real-time per-seat inventory counts, so these values
+  # are recorded for your reference and included in the alert message, but
+  # cannot be verified automatically. Always confirm exact quantity
+  # availability on the event page before purchasing.
+  min_tickets: 1
+  max_tickets: 4
+
+  # Optional. Matched case-insensitively (best-effort) against ticket
+  # type / price-level names returned by the API, e.g. "Floor", "GA", "VIP".
+  # Leave empty ([]) to match any section.
+  preferred_sections: []
+  # preferred_sections: ["Floor", "Lower Level"]
+
+  # Optional. Same best-effort matching as above. The public API generally
+  # does not expose row-level data, so this rarely narrows results, but is
+  # applied whenever the API does return such information.
+  preferred_rows: []
+  # preferred_rows: ["A", "B", "C"]
+
+polling:
+  # How often to check, in seconds. Minimum 15s to respect Ticketmaster API
+  # rate limits (a standard developer key allows 5000 requests/day and
+  # 5 requests/second). 60s is a reasonable default for most use cases.
+  interval_seconds: 60
+
+  # Random jitter (0..N seconds) added to each interval so requests aren't
+  # sent at a perfectly predictable cadence.
+  jitter_seconds: 5
+
+notifications:
+  # Minimum seconds between repeat SMS alerts for the same matching offer,
+  # to avoid spamming you while it remains available.
+  cooldown_seconds: 300
+
+logging:
+  level: "INFO" # DEBUG, INFO, WARNING, ERROR, CRITICAL
+  file: "logs/monitor.log"

@@ -1,0 +1,30 @@
+# Example systemd unit for running ticketmaster-monitor continuously on a VPS.
+#
+# Install:
+#   sudo cp deploy/ticketmaster-monitor.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now ticketmaster-monitor
+#
+# Edit the User, WorkingDirectory, and ExecStart paths below to match your
+# deployment first.
+
+[Unit]
+Description=Ticketmaster event availability monitor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ticketmaster-monitor
+WorkingDirectory=/opt/ticketmaster-monitor
+ExecStart=/opt/ticketmaster-monitor/.venv/bin/python -m ticketmaster_monitor --config config.yaml --env-file .env
+Restart=on-failure
+RestartSec=15
+# Hardening (optional but recommended)
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/opt/ticketmaster-monitor/data /opt/ticketmaster-monitor/logs
+
+[Install]
+WantedBy=multi-user.target
